@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>勿霜端口</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 30% 40%, #0a0f1a 0%, #020408 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', 'Segoe UI', 'Poppins', 'Orbitron', system-ui, sans-serif;
+            padding: 1.2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 动态粒子背景层 */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 流动扫描线 */
+        .scan-beam {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, cyan, #00e0ff, cyan, transparent);
+            filter: blur(1px);
+            opacity: 0.6;
+            z-index: 3;
+            pointer-events: none;
+            animation: scanMove 8s linear infinite;
+        }
+
+        @keyframes scanMove {
+            0% { top: -2%; opacity: 0.7; }
+            50% { top: 98%; opacity: 0.3; }
+            100% { top: -2%; opacity: 0.7; }
+        }
+
+        /* 主卡片——未来玻璃体 */
+        .frost-core {
+            position: relative;
+            z-index: 20;
+            max-width: 600px;
+            width: 100%;
+            background: rgba(6, 16, 26, 0.65);
+            backdrop-filter: blur(16px);
+            border-radius: 3rem;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 255, 255, 0.3), 0 0 35px rgba(0, 210, 255, 0.4);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: cardGlow 5s infinite alternate;
+        }
+
+        @keyframes cardGlow {
+            0% { box-shadow: 0 30px 50px rgba(0,0,0,0.6), 0 0 15px rgba(0,255,255,0.3); transform: translateY(0px);}
+            100% { box-shadow: 0 40px 60px rgba(0,0,0,0.7), 0 0 35px rgba(0,210,255,0.7); transform: translateY(-6px);}
+        }
+
+        /* 验证成功头部 */
+        .verify-header {
+            background: radial-gradient(circle at 70% 20%, rgba(0, 60, 70, 0.7), rgba(2, 10, 20, 0.95));
+            padding: 2rem 1.5rem 1.6rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.6);
+            position: relative;
+        }
+
+        .icon-ring {
+            width: 85px;
+            height: 85px;
+            margin: 0 auto 0.8rem;
+            background: rgba(0, 210, 210, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #0ff;
+            box-shadow: 0 0 20px cyan, inset 0 0 10px rgba(0,255,255,0.4);
+            animation: pulseRing 2.2s infinite;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(0,255,255,0.5);}
+            70% { transform: scale(1.02); box-shadow: 0 0 0 14px rgba(0,255,255,0);}
+            100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(0,255,255,0);}
+        }
+
+        .check-svg {
+            width: 48px;
+            height: 48px;
+            stroke: #0ff;
+            stroke-width: 2.4;
+            fill: none;
+            filter: drop-shadow(0 0 6px cyan);
+        }
+
+        .verify-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: linear-gradient(120deg, #f0fcff, #3effe6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 6px rgba(0,255,255,0.5);
+        }
+
+        .status-chip {
+            display: inline-block;
+            background: rgba(0, 230, 200, 0.12);
+            border: 0.5px solid #0ff;
+            border-radius: 60px;
+            padding: 0.25rem 1.2rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #9effff;
+            backdrop-filter: blur(4px);
+        }
+
+        /* 内容区域 */
+        .content-panel {
+            padding: 1.8rem 1.5rem 2rem;
+        }
+
+        /* 勿霜端口核心区块 */
+        .frost-module {
+            background: rgba(8, 22, 34, 0.6);
+            border-radius: 1.8rem;
+            border: 1px solid rgba(0, 255, 200, 0.4);
+            padding: 1.3rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(8px);
+        }
+
+        .port-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .frost-badge {
+            background: linear-gradient(145deg, #0a302b, #021b18);
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 1.5rem;
+            box-shadow: 0 0 6px cyan;
+        }
+
+        .neon-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #b2ffff, #26ffcf);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .server-selector {
+            margin-left: auto;
+            background: #0a2028;
+            border-radius: 40px;
+            padding: 5px 12px;
+            font-size: 0.7rem;
+            border: 0.5px solid cyan;
+        }
+
+        /* 动态延迟条 */
+        .latency-container {
+            background: #03101666;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1rem;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 1px solid rgba(0,255,255,0.3);
+        }
+
+        .latency-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #b3eaff;
+        }
+
+        .latency-value {
+            font-family: 'Fira Code', monospace;
+            background: #01161e;
+            padding: 5px 16px;
+            border-radius: 30px;
+            color: #0ff;
+            font-weight: bold;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            box-shadow: 0 0 6px rgba(0,255,255,0.3);
+        }
+
+        .server-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 0.85rem;
+        }
+
+        .server-detail {
+            font-family: monospace;
+            background: #05232e;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            color: #8effef;
+        }
+
+        /* 科技按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 14px;
+            margin-top: 1rem;
+        }
+
+        .cyber-btn {
+            flex: 1;
+            background: linear-gradient(95deg, #0a252c, #02161c);
+            border: 1px solid #0ff;
+            padding: 12px 0;
+            border-radius: 60px;
+            font-weight: bold;
+            color: #ccfaff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            backdrop-filter: blur(3px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cyber-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .cyber-btn:hover::before {
+            left: 100%;
+        }
+
+        .cyber-btn:hover {
+            background: #0f505f;
+            box-shadow: 0 0 12px cyan;
+            transform: scale(0.98);
+            color: white;
+        }
+
+        /* 三指标酷炫卡片 */
+        .triple-metrics {
+            display: flex;
+            gap: 14px;
+            margin: 1.2rem 0 1rem;
+        }
+        .metric-tile {
+            flex: 1;
+            background: rgba(0, 30, 36, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 1.2rem;
+            padding: 12px 5px;
+            text-align: center;
+            border: 1px solid rgba(0,255,200,0.3);
+        }
+        .metric-number {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0ff;
+        }
+        .metric-desc {
+            font-size: 0.6rem;
+            letter-spacing: 1px;
+            color: #acf0ff;
+        }
+
+        .footnote {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            color: #5c9eb0;
+            background: #03101666;
+            border-radius: 1rem;
+            padding: 0.7rem 1rem;
+            margin-top: 0.8rem;
+        }
+
+        @media (max-width: 520px) {
+            .frost-core {
+                max-width: 98%;
+            }
+            .neon-title {
+                font-size: 1.2rem;
+            }
+            .latency-value {
+                font-size: 1rem;
+            }
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+<div class="scan-beam"></div>
+
+<div class="frost-core">
+    <div class="verify-header">
+        <div class="icon-ring">
+            <svg class="check-svg" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </div>
+        <h1>验证成功</h1>
+        <div class="status-chip">✦ 已激活 ✦</div>
+    </div>
+
+    <div class="content-panel">
+        <div class="frost-module">
+            <div class="port-header">
+                <div class="frost-badge">❄️🔌</div>
+                <span class="neon-title">勿霜端口</span>
+                <div class="server-selector" id="serverTagDisplay">🌐 当前节点: 霜凌-01</div>
+            </div>
+
+            <!-- 动态延迟区域 (会实时跳动) -->
+            <div class="latency-container">
+                <div class="latency-label">
+                    <span>📡 延迟</span>
+                    <span style="font-size:0.7rem;">霜脉探测</span>
+                </div>
+                <div class="latency-value" id="liveLatencyValue">0 ms</div>
+            </div>
+
+            <!-- 服务器详情展示 -->
+            <div class="server-info">
+                <span>🔗 服务器</span>
+                <span class="server-detail" id="serverEndpoint">wss://frost-node1.nexus/secure</span>
+            </div>
+            <div class="server-info">
+                <span>🛡️ 加密隧道</span>
+                <span class="server-detail">TLS 1.3 + 混淆 /</span>
+            </div>
+
+            <div class="btn-group">
+                <button class="cyber-btn" id="switchServerBtn">
+                    🔄 切换服务器
+                </button>
+                <button class="cyber-btn" id="pingBoostBtn">
+                    ⚡ 切换节点
+                </button>
+            </div>
+        </div>
+
+        <!-- 科技指标栏 -->
+        <div class="triple-metrics">
+            <div class="metric-tile"><div class="metric-number" id="livePingStat">--</div><div class="metric-desc">当前延迟(ms)</div></div>
+            <div class="metric-tile"><div class="metric-number">连接成功</div><div class="metric-desc">热备冗余</div></div>
+            <div class="metric-tile"><div class="metric-number">99.99%</div><div class="metric-desc">霜盾可用性</div></div>
+        </div>
+
+        <div class="footnote">
+            <span>🔐 会话指纹: 勿霜·0x9F3A</span>
+            <span id="liveTimestamp">⏱️ 时间锚点</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----------------------------------------------
+        // 粒子背景 (科技感)
+        const canvas = document.getElementById('particleCanvas');
+        let ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        const PARTICLE_NUM = 140;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.45;
+                this.vy = (Math.random() - 0.5) * 0.25 + 0.1;
+                this.size = Math.random() * 2.4 + 0.8;
+                this.alpha = Math.random() * 0.5 + 0.2;
+                this.color = `rgba(0, 210, 240, ${this.alpha})`;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < -15) this.x = width + 15;
+                if (this.x > width + 15) this.x = -15;
+                if (this.y < -15) this.y = height + 15;
+                if (this.y > height + 15) this.y = -15;
+            }
+            draw() {
+                if (!ctx) return;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = "#0ff";
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < PARTICLE_NUM; i++) particles.push(new Particle());
+        }
+        function animateParticles() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            for (let p of particles) {
+                p.update();
+                p.draw();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        function setupParticles() {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+        }
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+        setupParticles();
+
+        // ----------------------------------------------
+        // 服务器池 (三个不同节点)
+        const serverPool = [
+            { name: "霜凌-01", endpoint: "wss://frost-node1.nexus/secure", desc: "东亚" },
+            { name: "冰魄-07", endpoint: "wss://frost-node2.icecore/secure", desc: "北欧" },
+            { name: "霜渊-12", endpoint: "wss://abyss-frost.quantum/secure", desc: "美洲" }
+        ];
+        
+        let currentServerIndex = 0;   // 当前选中服务器索引
+        // 动态延迟显示 (模拟真实延迟变化)
+        let currentLatency = 24;       // 起始延迟 ms
+        
+        // DOM 元素
+        const liveLatencySpan = document.getElementById('liveLatencyValue');
+        const serverEndpointSpan = document.getElementById('serverEndpoint');
+        const serverTagDisplay = document.getElementById('serverTagDisplay');
+        const livePingStat = document.getElementById('livePingStat');
+        const timestampSpan = document.getElementById('liveTimestamp');
+        
+        // 更新时间戳
+        function updateTimestamp() {
+            const now = new Date();
+            const formatted = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            if(timestampSpan) timestampSpan.innerText = `⏱️ ${formatted}`;
+        }
+        updateTimestamp();
+        setInterval(updateTimestamp, 1000);
+        
+        // 更新服务器UI (切换时调用)
+        function updateServerUI() {
+            const server = serverPool[currentServerIndex];
+            serverEndpointSpan.innerText = server.endpoint;
+            serverTagDisplay.innerHTML = `🌐 当前节点: ${server.name} · ${server.desc}`;
+            // 切换服务器时，给一点脉冲反馈: 可轻微调整延迟基数 (模拟不同服务器延迟不同)
+            // 让延迟动态变化更有新鲜感
+            let baseLatency = 0;
+            if(currentServerIndex === 0) baseLatency = 22;
+            else if(currentServerIndex === 1) baseLatency = 35;
+            else baseLatency = 28;
+            currentLatency = baseLatency + Math.floor(Math.random() * 12);
+            if(liveLatencySpan) liveLatencySpan.innerText = currentLatency + " ms";
+            if(livePingStat) livePingStat.innerText = currentLatency;
+            
+            // 发送控制台炫酷日志
+            console.log(`%c❄️ 勿霜端口 · 服务器切换至 ${server.name}  | 端点: ${server.endpoint}`, "color: #0ff; background:#00161c; padding:2px 8px; border-radius: 20px;");
+        }
+        
+        // 模拟实时动态延迟（会动的延迟），每1.2秒变化一次，展现科技脉动
+        let latencyInterval = null;
+        function startDynamicLatency() {
+            if(latencyInterval) clearInterval(latencyInterval);
+            latencyInterval = setInterval(() => {
+                // 根据当前服务器以及随机因子产生波动 模拟网络抖动 ±8~12 ms 但保证范围合理
+                let variation = (Math.random() - 0.5) * 18;  // -9 到 +9 范围
+                let newLat = currentLatency + variation;
+                // 不同服务器有不同的延迟范围，但不低于12ms不高于78ms
+                let minBound = 14;
+                let maxBound = 68;
+                if(currentServerIndex === 1) { maxBound = 62; minBound = 20; } 
+                else if(currentServerIndex === 2) { maxBound = 60; minBound = 18; }
+                else { maxBound = 58; minBound = 12; }
+                
+                newLat = Math.min(maxBound, Math.max(minBound, newLat));
+                currentLatency = Math.floor(newLat);
+                if(liveLatencySpan) liveLatencySpan.innerText = currentLatency + " ms";
+                if(livePingStat) livePingStat.innerText = currentLatency;
+            }, 1400);
+        }
+        
+        // 切换服务器 (随机换三个服务器，不重复当前可以顺序，但根据需求随机换三个服务器之一)
+        function switchToRandomServer() {
+            let newIndex = currentServerIndex;
+            // 保证切换到不同的服务器
+            while(newIndex === currentServerIndex && serverPool.length > 1) {
+                newIndex = Math.floor(Math.random() * serverPool.length);
+            }
+            currentServerIndex = newIndex;
+            updateServerUI();
+            // 显示toast科技通知
+            showFloatNotify(`🌀 节点切换 → ${serverPool[currentServerIndex].name}  | 延迟重校中`);
+        }
+        
+        // 炫酷临时通知
+        function showFloatNotify(msg) {
+            const toast = document.createElement('div');
+            toast.innerText = msg;
+            toast.style.position = 'fixed';
+            toast.style.bottom = '28px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.backgroundColor = 'rgba(0, 25, 35, 0.95)';
+            toast.style.backdropFilter = 'blur(20px)';
+            toast.style.border = '1px solid #0ff';
+            toast.style.color = '#caffff';
+            toast.style.padding = '10px 24px';
+            toast.style.borderRadius = '60px';
+            toast.style.fontFamily = 'monospace';
+            toast.style.fontWeight = 'bold';
+            toast.style.fontSize = '0.8rem';
+            toast.style.zIndex = '200';
+            toast.style.boxShadow = '0 0 15px cyan';
+            toast.style.whiteSpace = 'nowrap';
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }, 2100);
+        }
+        
+        // 脉冲探测：主动测速模拟，瞬间产生延迟脉冲反馈，增强交互感
+        function performPulseTest() {
+            // 模拟霜脉探测，瞬间微调延迟并显示反馈
+            const originalLat = currentLatency;
+            const fakePulse = Math.floor(Math.random() * 35) + 15;  // 15~50ms
+            if(liveLatencySpan) liveLatencySpan.innerText = fakePulse + " ms";
+            if(livePingStat) livePingStat.innerText = fakePulse;
+            showFloatNotify(`⚡ 霜脉冲 · 瞬时延迟 ${fakePulse} ms | 节点回应稳定`);
+            // 1.5秒后恢复动态值但保留原有波动脉冲影响（让延迟重新融合）
+            setTimeout(() => {
+                // 把currentLatency微调到相近区间, 但不完全重置动态
+                let newBase = fakePulse > 50 ? fakePulse - 8 : fakePulse + 2;
+                newBase = Math.min(65, Math.max(18, newBase));
+                currentLatency = Math.floor(newBase);
+                if(liveLatencySpan) liveLatencySpan.innerText = currentLatency + " ms";
+                if(livePingStat) livePingStat.innerText = currentLatency;
+            }, 1400);
+        }
+        
+        // 绑定按钮事件
+        const switchBtn = document.getElementById('switchServerBtn');
+        const pingBtn = document.getElementById('pingBoostBtn');
+        
+        if(switchBtn) {
+            switchBtn.addEventListener('click', () => {
+                switchToRandomServer();
+            });
+        }
+        if(pingBtn) {
+            pingBtn.addEventListener('click', () => {
+                performPulseTest();
+            });
+        }
+        
+        // 初始化
+        function init() {
+            // 随机选择起始服务器
+            currentServerIndex = Math.floor(Math.random() * serverPool.length);
+            updateServerUI();
+            startDynamicLatency();
+            // 额外给一个小启动延迟, 并且展示控制台
+            console.log("%c❄️ 勿霜端口 v2.0 | 三节点在线 | 霜盾协议已启用 动态延迟系统激活", "color:#0ff; font-size:14px; background:#000e14; padding:5px 12px; border-radius:20px;");
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
